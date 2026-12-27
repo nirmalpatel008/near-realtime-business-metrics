@@ -48,11 +48,12 @@ RDS MySQL source
 
 See [docs/architecture.md](docs/architecture.md) for the incremental build plan and diagrams.
 
-## Published Article
+## Published Articles
 
-The original AWS Summit technical walkthrough is published on AWS Builder:
+A two-part series on AWS Builder Center:
 
-[Building Near Real-Time Data Pipelines with AWS DMS: Full Load + CDC](https://builder.aws.com/content/3D1dYOYynMHfhqiIRoEYV89LgSH/building-near-real-time-data-pipelines-with-aws-dms-full-load-cdc)
+1. [Building Near Real-Time Data Pipelines with AWS DMS: Full Load + CDC](https://builder.aws.com/content/3D1dYOYynMHfhqiIRoEYV89LgSH/building-near-real-time-data-pipelines-with-aws-dms-full-load-cdc)
+2. [From AWS DMS CDC to a Live KPI Dashboard: Near Real-Time Business Metrics on AWS](https://builder.aws.com/content/3O4CX50j8htxY1ABJmDAseMU9EP/from-aws-dms-cdc-to-a-live-kpi-dashboard-near-real-time-business-metrics-on-aws)
 
 ## Videos
 
