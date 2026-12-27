@@ -28,6 +28,8 @@ st.set_page_config(
 def money(value: float | int | None) -> str:
     if value is None or pd.isna(value):
         return "-"
+    if abs(value) >= 1_000_000:
+        return f"INR {value / 1_000_000:,.2f}M"
     return f"INR {value:,.0f}"
 
 
@@ -176,7 +178,7 @@ def main() -> None:
                     ],
                 }
             )
-            st.bar_chart(funnel_df, x="step", y="sessions")
+            st.bar_chart(funnel_df, x="step", y="sessions", sort=False)
             st.dataframe(funnel, use_container_width=True, hide_index=True)
 
     with tab_segments:

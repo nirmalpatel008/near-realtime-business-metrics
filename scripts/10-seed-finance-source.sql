@@ -181,6 +181,8 @@ SELECT
   NOW(6) - INTERVAL (n % 120) DAY
 FROM seq;
 
+-- One transaction every 4 minutes spreads history over about 14 days,
+-- so the daily trend charts have more than one point.
 INSERT INTO transactions (customer_id, merchant_id, amount, currency, transaction_status, channel, event_ts, created_ts)
 WITH RECURSIVE seq(n) AS (
   SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 5000
@@ -196,8 +198,8 @@ SELECT
     ELSE 'COMPLETED'
   END,
   ELT(1 + (n % 3), 'mobile_app', 'web', 'partner_api'),
-  NOW(6) - INTERVAL (5000 - n) SECOND,
-  NOW(6) - INTERVAL (5000 - n) SECOND
+  NOW(6) - INTERVAL ((5000 - n) * 240) SECOND,
+  NOW(6) - INTERVAL ((5000 - n) * 240) SECOND
 FROM seq;
 
 INSERT INTO payments (transaction_id, customer_id, payment_method, payment_status, failure_reason, processor_latency_ms, event_ts)
@@ -208,7 +210,7 @@ SELECT
   CASE WHEN transaction_status = 'FAILED' THEN 'FAILED' ELSE 'SUCCESS' END,
   CASE
     WHEN transaction_status <> 'FAILED' THEN NULL
-    ELSE ELT(1 + (transaction_id % 5), 'INSUFFICIENT_FUNDS', 'BANK_TIMEOUT', 'RISK_DECLINED', 'INVALID_METHOD', 'NETWORK_ERROR')
+    ELSE ELT(1 + ((transaction_id DIV 20) % 5), 'INSUFFICIENT_FUNDS', 'BANK_TIMEOUT', 'RISK_DECLINED', 'INVALID_METHOD', 'NETWORK_ERROR')
   END,
   80 + (transaction_id % 900),
   event_ts + INTERVAL 100000 MICROSECOND

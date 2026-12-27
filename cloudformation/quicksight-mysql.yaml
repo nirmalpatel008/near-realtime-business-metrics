@@ -154,7 +154,7 @@ Resources:
               SELECT
                 CAST(DATE(event_ts) AS DATETIME) AS metric_date,
                 COUNT(DISTINCT CASE WHEN event_type = 'login' THEN session_id END) AS login_sessions,
-                COUNT(DISTINCT CASE WHEN event_type = 'merchant_view' THEN session_id END) AS merchant_view_sessions,
+                COUNT(DISTINCT CASE WHEN event_type = 'view_merchant' THEN session_id END) AS merchant_view_sessions,
                 COUNT(DISTINCT CASE WHEN event_type = 'payment_initiated' THEN session_id END) AS payment_started_sessions,
                 COUNT(DISTINCT CASE WHEN event_type = 'payment_success' THEN session_id END) AS payment_success_sessions,
                 COUNT(DISTINCT CASE WHEN event_type = 'purchase_completed' THEN session_id END) AS purchase_sessions
@@ -289,20 +289,31 @@ Resources:
             DataSourceArn: !GetAtt QuickSightMySqlDataSource.Arn
             Name: geo_segmentation
             SqlQuery: |
+              WITH active AS (
+                SELECT DATE(ue.event_ts) AS d, c.region_id, COUNT(DISTINCT ue.customer_id) AS active_users
+                FROM user_events ue
+                JOIN customers c ON ue.customer_id = c.customer_id
+                GROUP BY DATE(ue.event_ts), c.region_id
+              ),
+              pay AS (
+                SELECT DATE(p.event_ts) AS d, c.region_id, COUNT(*) AS payment_attempts,
+                  SUM(CASE WHEN p.payment_status = 'success' THEN 1 ELSE 0 END) AS successful_payments
+                FROM payments p
+                JOIN customers c ON p.customer_id = c.customer_id
+                GROUP BY DATE(p.event_ts), c.region_id
+              )
               SELECT
-                CAST(DATE(ue.event_ts) AS DATETIME) AS metric_date,
+                CAST(a.d AS DATETIME) AS metric_date,
                 r.country,
                 r.state,
                 r.city,
-                COUNT(DISTINCT ue.customer_id) AS active_users,
-                COUNT(p.payment_id) AS payment_attempts,
-                SUM(CASE WHEN p.payment_status = 'success' THEN 1 ELSE 0 END) AS successful_payments,
-                ROUND(100 * SUM(CASE WHEN p.payment_status = 'success' THEN 1 ELSE 0 END) / NULLIF(COUNT(p.payment_id), 0), 2) AS payment_success_rate_pct
-              FROM user_events ue
-              JOIN customers c ON ue.customer_id = c.customer_id
-              JOIN regions r ON c.region_id = r.region_id
-              LEFT JOIN payments p ON ue.customer_id = p.customer_id AND DATE(ue.event_ts) = DATE(p.event_ts)
-              GROUP BY CAST(DATE(ue.event_ts) AS DATETIME), r.country, r.state, r.city
+                a.active_users,
+                COALESCE(pay.payment_attempts, 0) AS payment_attempts,
+                COALESCE(pay.successful_payments, 0) AS successful_payments,
+                ROUND(100 * pay.successful_payments / NULLIF(pay.payment_attempts, 0), 2) AS payment_success_rate_pct
+              FROM active a
+              JOIN regions r ON r.region_id = a.region_id
+              LEFT JOIN pay ON pay.d = a.d AND pay.region_id = a.region_id
             Columns:
               - { Name: metric_date, Type: DATETIME }
               - { Name: country, Type: STRING }

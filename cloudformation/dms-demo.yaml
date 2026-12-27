@@ -43,8 +43,8 @@ Parameters:
 
   MySQLEngineVersion:
     Type: String
-    Default: '8.0.42'
-    Description: RDS MySQL engine version.
+    Default: '8.4.11'
+    Description: RDS MySQL engine version. Must be an 8.4.x version to match the parameter group family.
 
 Resources:
 
@@ -147,18 +147,21 @@ Resources:
     Type: AWS::RDS::DBParameterGroup
     Properties:
       Description: RDS MySQL params enabling binlog ROW format for DMS CDC
-      Family: mysql8.0
+      Family: mysql8.4
       Parameters:
         binlog_format: ROW
         binlog_row_image: Full
         binlog_checksum: NONE
+        # DMS endpoints use the master user, so create it with this plugin.
+        authentication_policy: '*:mysql_native_password'
 
   TargetDbParamGroup:
     Type: AWS::RDS::DBParameterGroup
     Properties:
       Description: RDS MySQL target parameter group
-      Family: mysql8.0
-      Parameters: {}
+      Family: mysql8.4
+      Parameters:
+        authentication_policy: '*:mysql_native_password'
 
   DbSubnetGroup:
     Type: AWS::RDS::DBSubnetGroup
@@ -308,8 +311,7 @@ Resources:
         {
           "TargetMetadata": { "SupportLobs": true, "LobChunkSize": 64, "LimitedSizeLobMode": true, "LobMaxSize": 32 },
           "FullLoadSettings": { "TargetTablePrepMode": "DROP_AND_CREATE", "MaxFullLoadSubTasks": 4, "CommitRate": 10000 },
-          "Logging": { "EnableLogging": true },
-          "ChangeProcessingTuning": { "BatchApplyEnabled": true }
+          "Logging": { "EnableLogging": true }
         }
 
 Outputs:

@@ -11,6 +11,14 @@ WITH event_metrics AS (
   LEFT JOIN devices d ON d.device_id = e.device_id
   GROUP BY DATE(e.event_ts), d.device_type, d.os
 ),
+-- One device per transaction, so a payment is counted once
+-- even though each payment has several events.
+payment_device AS (
+  SELECT transaction_id, MIN(device_id) AS device_id
+  FROM user_events
+  WHERE transaction_id IS NOT NULL
+  GROUP BY transaction_id
+),
 payment_metrics AS (
   SELECT
     DATE(p.event_ts) AS metric_date,
@@ -19,7 +27,7 @@ payment_metrics AS (
     COUNT(*) AS payment_attempts,
     SUM(CASE WHEN p.payment_status = 'SUCCESS' THEN 1 ELSE 0 END) AS successful_payments
   FROM payments p
-  LEFT JOIN user_events e ON e.transaction_id = p.transaction_id
+  LEFT JOIN payment_device e ON e.transaction_id = p.transaction_id
   LEFT JOIN devices d ON d.device_id = e.device_id
   GROUP BY DATE(p.event_ts), d.device_type, d.os
 )
